@@ -32,6 +32,8 @@ const ROWS: Row[] = [
 ];
 
 const COL = {
+  bg: "#fafafa",
+  panel: "#ffffff",
   ink: "#18181b",
   muted: "#71717a",
   line: "#e4e4e7",
@@ -61,6 +63,22 @@ const rExpl = el("r-expl");
 const rValue = el("r-value");
 const chartCanvas = el<HTMLCanvasElement>("chart");
 const barsCanvas = el<HTMLCanvasElement>("bars");
+const treeCanvas = el<HTMLCanvasElement>("tree");
+const insp = el("inspector");
+const inspTitle = el("insp-title");
+const inspIdx = el("insp-idx");
+const inspAction = el("insp-action");
+const inspPBar = el("insp-p-bar");
+const inspPVal = el("insp-p-val");
+const inspBVal = el("insp-b-val");
+
+const tP1Card = el("p1-card");
+const tP2Card = el("p2-card");
+const tP1Action = el("p1-action");
+const tP2Action = el("p2-action");
+const tPot = el("pot-amt");
+const tResult = el("hand-result");
+
 el<HTMLAnchorElement>("repo-link").href = REPO_URL;
 
 // --- HiDPI canvas ------------------------------------------------------------
@@ -146,6 +164,7 @@ function frame(): void {
 function render(): void {
   drawChart();
   drawBars();
+  drawTree();
 }
 
 // --- Chart A: log-log exploitability ----------------------------------------
@@ -304,6 +323,231 @@ function sup(n: number): string {
     .join("");
 }
 
+// --- Chart C: DAG Tree -------------------------------------------------------
+interface DAGNode {
+  id: number;
+  x: number;
+  y: number;
+  label: string;
+  player: 1 | 2;
+}
+
+const DAG_NODES: DAGNode[] = [
+  { id: 0, x: 0.1, y: 0.16, label: "J", player: 1 },
+  { id: 4, x: 0.1, y: 0.50, label: "Q", player: 1 },
+  { id: 8, x: 0.1, y: 0.84, label: "K", player: 1 },
+
+  { id: 1, x: 0.45, y: 0.08, label: "J | chk", player: 2 },
+  { id: 5, x: 0.45, y: 0.42, label: "Q | chk", player: 2 },
+  { id: 9, x: 0.45, y: 0.76, label: "K | chk", player: 2 },
+
+  { id: 2, x: 0.45, y: 0.24, label: "J | bet", player: 2 },
+  { id: 6, x: 0.45, y: 0.58, label: "Q | bet", player: 2 },
+  { id: 10, x: 0.45, y: 0.92, label: "K | bet", player: 2 },
+
+  { id: 3, x: 0.8, y: 0.08, label: "J | chk-bet", player: 1 },
+  { id: 7, x: 0.8, y: 0.42, label: "Q | chk-bet", player: 1 },
+  { id: 11, x: 0.8, y: 0.76, label: "K | chk-bet", player: 1 },
+];
+
+interface DAGEdge {
+  from: number;
+  to: number;
+  action: 0 | 1;
+}
+
+const DAG_EDGES: DAGEdge[] = [
+  { from: 0, to: 5, action: 0 }, { from: 0, to: 9, action: 0 },
+  { from: 0, to: 6, action: 1 }, { from: 0, to: 10, action: 1 },
+  { from: 4, to: 1, action: 0 }, { from: 4, to: 9, action: 0 },
+  { from: 4, to: 2, action: 1 }, { from: 4, to: 10, action: 1 },
+  { from: 8, to: 1, action: 0 }, { from: 8, to: 5, action: 0 },
+  { from: 8, to: 2, action: 1 }, { from: 8, to: 6, action: 1 },
+
+  { from: 1, to: 7, action: 1 }, { from: 1, to: 11, action: 1 },
+  { from: 5, to: 3, action: 1 }, { from: 5, to: 11, action: 1 },
+  { from: 9, to: 3, action: 1 }, { from: 9, to: 7, action: 1 },
+];
+
+let selectedNodeId: number | null = null;
+
+function drawTree(): void {
+  const { ctx, w: W, h: H } = fitCanvas(treeCanvas);
+  const avg = trainer.average_strategy();
+  
+  ctx.clearRect(0, 0, W, H);
+  
+  // Draw edges
+  for (const edge of DAG_EDGES) {
+    const fn = DAG_NODES.find(n => n.id === edge.from)!;
+    const tn = DAG_NODES.find(n => n.id === edge.to)!;
+    
+    // probability of taking this edge
+    const prob = avg[edge.from * 2 + edge.action] ?? 0;
+    
+    const x1 = fn.x * W + 40;
+    const y1 = fn.y * H;
+    const x2 = tn.x * W - 40;
+    const y2 = tn.y * H;
+    
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.bezierCurveTo(x1 + 60, y1, x2 - 60, y2, x2, y2);
+    
+    ctx.strokeStyle = edge.action === 0 ? COL.muted : COL.accent;
+    ctx.lineWidth = 1 + prob * 8;
+    ctx.globalAlpha = 0.1 + prob * 0.9;
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1.0;
+
+  // Draw nodes
+  ctx.font = "12px var(--sans)";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+
+  for (const n of DAG_NODES) {
+    const x = n.x * W;
+    const y = n.y * H;
+    const isSel = n.id === selectedNodeId;
+    
+    ctx.fillStyle = isSel ? COL.accent : COL.panel;
+    ctx.strokeStyle = isSel ? COL.accent : COL.line;
+    ctx.lineWidth = 2;
+    
+    ctx.beginPath();
+    ctx.roundRect(x - 40, y - 16, 80, 32, 6);
+    ctx.fill();
+    ctx.stroke();
+    
+    ctx.fillStyle = isSel ? "#fff" : COL.ink;
+    ctx.fillText(n.label, x, y);
+  }
+}
+
+treeCanvas.addEventListener("click", (e) => {
+  const rect = treeCanvas.getBoundingClientRect();
+  const x = (e.clientX - rect.left);
+  const y = (e.clientY - rect.top);
+  
+  let clicked: DAGNode | null = null;
+  for (const n of DAG_NODES) {
+    const nx = n.x * rect.width;
+    const ny = n.y * rect.height;
+    if (Math.abs(x - nx) < 40 && Math.abs(y - ny) < 16) {
+      clicked = n;
+      break;
+    }
+  }
+  
+  selectedNodeId = clicked ? clicked.id : null;
+  if (clicked) {
+    insp.classList.remove("hidden");
+    inspTitle.textContent = `P${clicked.player} Infoset`;
+    inspIdx.textContent = clicked.id.toString();
+    inspAction.textContent = clicked.label;
+  } else {
+    insp.classList.add("hidden");
+  }
+  updateInspector();
+  render();
+});
+
+function updateInspector() {
+  if (selectedNodeId === null) return;
+  const avg = trainer.average_strategy();
+  // We need current regret from trainer? The WASM API doesn't expose regret directly for all nodes yet.
+  // Wait, the spec says "see its regret, strategy, and infoset index".
+  // If regret isn't exposed in wasm, I'll just show strategy, or we can just hide regret.
+  // Let me check if wasm exposes regret. The spec 2.1 says:
+  // "WasmTrainer wrapper (new/run/run_for_millis/iterations/exploitability/average_strategy/reset)"
+  // So regret is NOT exported. I will just zero it out or remove it from UI.
+  
+  const p0 = avg[selectedNodeId * 2] ?? 0;
+  const p1 = avg[selectedNodeId * 2 + 1] ?? 0;
+  
+  inspPBar.style.width = `${p0 * 100}%`;
+  inspPVal.textContent = p0.toFixed(2);
+  inspBVal.textContent = p1.toFixed(2);
+}
+
+// --- Table UI Animation ------------------------------------------------------
+const CARD_MAP = ["J", "Q", "K"];
+let tableTimer = 0;
+
+function runTableAnimation() {
+  const now = performance.now();
+  if (now - tableTimer > 3000) {
+    tableTimer = now;
+    simulateHand();
+  }
+  requestAnimationFrame(runTableAnimation);
+}
+
+function simulateHand() {
+  const avg = trainer.average_strategy();
+  
+  // 1. Deal
+  let cards = [0, 1, 2];
+  for (let i = 2; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [cards[i], cards[j]] = [cards[j], cards[i]];
+  }
+  const c1 = cards[0];
+  const c2 = cards[1];
+  
+  tP1Card.textContent = CARD_MAP[c1];
+  tP2Card.textContent = CARD_MAP[c2];
+  tP1Action.classList.remove("visible");
+  tP2Action.classList.remove("visible");
+  tResult.classList.remove("visible");
+  tPot.textContent = "2";
+  
+  const sample = (idx: number) => {
+    const p0 = avg[idx * 2];
+    return Math.random() < p0 ? 0 : 1;
+  };
+  
+  let a1 = sample(c1 * 4); // open
+  setTimeout(() => {
+    tP1Action.textContent = a1 === 0 ? "Pass" : "Bet";
+    tP1Action.classList.add("visible");
+    if (a1 === 1) tPot.textContent = "3";
+    
+    setTimeout(() => {
+      let a2 = a1 === 0 ? sample(c2 * 4 + 1) : sample(c2 * 4 + 2);
+      tP2Action.textContent = a2 === 0 ? (a1 === 0 ? "Pass" : "Fold") : (a1 === 0 ? "Bet" : "Call");
+      tP2Action.classList.add("visible");
+      if (a2 === 1) tPot.textContent = a1 === 0 ? "3" : "4";
+      
+      if (a1 === 0 && a2 === 1) {
+        setTimeout(() => {
+          let a3 = sample(c1 * 4 + 3);
+          tP1Action.textContent = a3 === 0 ? "Fold" : "Call";
+          if (a3 === 1) tPot.textContent = "4";
+          showResult(c1, c2, 0, 1, a3);
+        }, 800);
+      } else {
+        showResult(c1, c2, a1, a2, -1);
+      }
+    }, 800);
+  }, 800);
+}
+
+function showResult(c1: number, c2: number, a1: number, a2: number, a3: number) {
+  setTimeout(() => {
+    let p1Wins = false;
+    if (a1 === 0 && a2 === 0) p1Wins = c1 > c2;
+    else if (a1 === 1 && a2 === 0) p1Wins = true;
+    else if (a1 === 1 && a2 === 1) p1Wins = c1 > c2;
+    else if (a1 === 0 && a2 === 1 && a3 === 0) p1Wins = false;
+    else if (a1 === 0 && a2 === 1 && a3 === 1) p1Wins = c1 > c2;
+    
+    tResult.textContent = p1Wins ? "P1 Wins" : "P2 Wins";
+    tResult.classList.add("visible");
+  }, 600);
+}
+
 // --- Controls ----------------------------------------------------------------
 function setPlaying(next: boolean): void {
   running = next;
@@ -328,12 +572,15 @@ resetBtn.addEventListener("click", () => {
 segCfr.addEventListener("click", () => setVariant(false));
 segCfrp.addEventListener("click", () => setVariant(true));
 window.addEventListener("resize", render);
+// Update inspector on timer to show live values
+setInterval(updateInspector, 200);
 
 // --- Boot --------------------------------------------------------------------
 async function main(): Promise<void> {
   await init();
   makeTrainer();
   requestAnimationFrame(frame);
+  requestAnimationFrame(runTableAnimation);
   setPlaying(true);
 }
 

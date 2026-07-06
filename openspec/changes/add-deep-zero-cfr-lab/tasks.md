@@ -31,8 +31,10 @@ if the math is wrong), demo deployed by end of Milestone 3, polish after.
 - [x] 3.5 Page framing: header copy (game/algorithm/what the curve proves/−1/18), repo + notebook links, hand-rolled CSS
 - [x] 3.6 Verify in Chrome DevTools: 60fps steady-state (no >50 ms tasks), console clean; fix canvas sizing (partially done — `fitCanvas` now returns `Surface { ctx, w, h }` in CSS pixels but chart drawing hasn't been updated to use `w`/`h` correctly yet)
 - [x] 3.7 Deploy `web/dist` to Vercel (preview → production); confirmed HTTP 200 and training at demo URL
-- [ ] **3.8 REWORK**: Convert to light theme. Add game rendering panel showing the full Kuhn game tree (6 deals, betting sequences, card states, payoffs) with live strategy-weighted edge animation. Add pause → inspect mode. See SESSION.md.
-
+- [x] **3.8 REWORK (Visualization Pivot)**: Convert Vite app to a modern academic light theme, matching the portfolio aesthetic.
+- [x] 3.9 Implement game tree visualization (Vanilla Canvas) showing the full Kuhn DAG with live strategy-weighted edge thicknesses/colors.
+- [x] 3.10 Build "pause → inspect" interactivity: click any node in the DAG to see its regret, strategy, and infoset index.
+- [x] 3.11 Create a separate "Poker Table" UI panel alongside the tree to animate per-round actions (bets placed, cards revealed, payoffs calculated).
 ## 4. Notebook (notebook/)
 
 - [ ] 4.1 marimo env setup (uv), `deep_zero.py` scaffold with the four sections

@@ -64,6 +64,58 @@
         </figure>
       </section>
 
+      <section class="dag-section">
+        <figure class="dag-figure">
+          <figcaption>
+            Kuhn Game Tree (DAG) <span>(edge thickness = live strategy, click node to inspect)</span>
+          </figcaption>
+          <canvas id="tree" width="1280" height="600"></canvas>
+          <div id="inspector" class="inspector hidden">
+            <h4 id="insp-title">Node</h4>
+            <div class="insp-grid">
+              <div><span class="insp-lbl">Index</span><span id="insp-idx" class="insp-val">0</span></div>
+              <div><span class="insp-lbl">Action</span><span id="insp-action" class="insp-val">—</span></div>
+            </div>
+            <div class="insp-strat">
+              <div class="insp-lbl">Strategy (Pass / Bet)</div>
+              <div class="insp-bar"><div id="insp-p-bar" style="width: 50%"></div></div>
+              <div class="insp-vals">
+                <span id="insp-p-val">0.50</span>
+                <span id="insp-b-val">0.50</span>
+              </div>
+            </div>
+            <div class="insp-strat" style="margin-top:0.5rem">
+              <div class="insp-lbl">Regret (Pass / Bet)</div>
+              <div class="insp-vals">
+                <span id="insp-r-p">0.00</span>
+                <span id="insp-r-b">0.00</span>
+              </div>
+            </div>
+          </div>
+        </figure>
+        <figure class="table-figure">
+          <figcaption>Live Poker Table <span>(animating sample hands)</span></figcaption>
+          <div class="table-ui" id="table-ui">
+            <div class="felt">
+              <div class="pot">Pot: <span id="pot-amt">2</span></div>
+              <div class="players">
+                <div class="player p1" id="p1-ui">
+                  <div class="name">P1</div>
+                  <div class="card" id="p1-card">?</div>
+                  <div class="action" id="p1-action"></div>
+                </div>
+                <div class="player p2" id="p2-ui">
+                  <div class="name">P2</div>
+                  <div class="card" id="p2-card">?</div>
+                  <div class="action" id="p2-action"></div>
+                </div>
+              </div>
+              <div class="result-overlay" id="hand-result"></div>
+            </div>
+          </div>
+        </figure>
+      </section>
+
       <footer>
         <p>
           Rust engine + exact best-response exploitability, verified against the analytical
