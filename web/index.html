@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Deep-Zero · CFR converging to Nash on Kuhn poker</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b0d10'/%3E%3Cpath d='M5 7 C10 7 11 22 27 25' fill='none' stroke='%234ade80' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E"
+    />
+    <meta name="theme-color" content="#0b0d10" />
+    <meta
+      name="description"
+      content="Counterfactual Regret Minimization trained live in your browser (Rust → WASM), converging to the analytical Nash equilibrium of Kuhn poker."
+    />
+    <link rel="stylesheet" href="/src/styles.css" />
+  </head>
+  <body>
+    <main>
+      <header class="intro">
+        <p class="eyebrow">Deep-Zero</p>
+        <h1>Watch a poker AI teach itself the Nash equilibrium.</h1>
+        <p class="lede">
+          This is <strong>Counterfactual Regret Minimization</strong> (CFR) — the family of
+          algorithms behind superhuman poker — training <em>live in your browser</em> on
+          <strong>Kuhn poker</strong>, a 3-card game small enough to have a known optimal
+          strategy. The engine is ~300 lines of Rust compiled to WebAssembly. Press play:
+          the left curve is <strong>exploitability</strong> — how much a perfect opponent
+          could beat the current strategy — falling toward zero. The right bars are the
+          learned betting frequencies snapping onto their analytical Nash targets. At
+          equilibrium the game is worth <strong>−1/18</strong> per hand to player 1.
+        </p>
+        <nav class="links">
+          <a id="repo-link" href="#" rel="noopener">GitHub repository →</a>
+          <a id="notebook-link" href="./notebook/" rel="noopener">Math notebook →</a>
+        </nav>
+      </header>
+
+      <section class="controls" aria-label="Training controls">
+        <button id="play" type="button" class="primary">Play</button>
+        <button id="reset" type="button">Reset</button>
+        <div class="variant" role="radiogroup" aria-label="CFR variant">
+          <button id="v-cfr" type="button" class="seg active" aria-pressed="true">CFR</button>
+          <button id="v-cfrp" type="button" class="seg" aria-pressed="false">CFR+</button>
+        </div>
+        <dl class="readouts">
+          <div><dt>iterations</dt><dd id="r-iter">0</dd></div>
+          <div><dt>iters / sec</dt><dd id="r-ips">0</dd></div>
+          <div><dt>exploitability</dt><dd id="r-expl">—</dd></div>
+          <div><dt>game value</dt><dd id="r-value">—</dd></div>
+        </dl>
+      </section>
+
+      <section class="charts">
+        <figure>
+          <figcaption>Exploitability vs. iterations <span>(log–log; converging to Nash)</span></figcaption>
+          <canvas id="chart" width="640" height="420"></canvas>
+        </figure>
+        <figure>
+          <figcaption>
+            Learned strategy vs. analytical Nash <span>(bar = bet/call probability; ▸ fixed target, ▹ α-family range)</span>
+          </figcaption>
+          <canvas id="bars" width="640" height="420"></canvas>
+        </figure>
+      </section>
+
+      <footer>
+        <p>
+          Rust engine + exact best-response exploitability, verified against the analytical
+          Kuhn Nash family. No fabricated metrics — every number here is computed on-device.
+        </p>
+      </footer>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
