@@ -1,0 +1,16 @@
+[workspace]
+resolver = "2"
+members = ["crates/kuhn-cfr", "crates/kuhn-cfr-wasm"]
+
+[workspace.package]
+edition = "2021"
+license = "MIT"
+repository = "https://github.com/stussysenik/deep-zero"
+
+# Convergence tests run 1e5–1e6 CFR iterations; optimize test/bench builds so the
+# suite finishes in seconds rather than minutes.
+[profile.test]
+opt-level = 2
+
+[profile.bench]
+opt-level = 3

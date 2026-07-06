@@ -1,0 +1,25 @@
+# Rust
+/target
+**/target
+
+# WASM build output
+/crates/kuhn-cfr-wasm/pkg
+/web/src/pkg
+
+# Node
+node_modules
+/web/dist
+/web/node_modules
+*.tsbuildinfo
+
+# Python / marimo
+__pycache__
+.venv
+/notebook/.venv
+/notebook/__marimo__
+
+# Vercel
+.vercel
+
+# OS
+.DS_Store
