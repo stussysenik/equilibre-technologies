@@ -1,0 +1,18 @@
+[package]
+name = "kuhn-cfr-wasm"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "wasm-bindgen Trainer bindings over kuhn-cfr. No game logic of its own."
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+kuhn-cfr = { path = "../kuhn-cfr" }
+wasm-bindgen = "0.2"
+
+[dependencies.web-sys]
+version = "0.3"
+features = ["Performance", "Window"]
