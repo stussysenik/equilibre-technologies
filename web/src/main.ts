@@ -32,14 +32,14 @@ const ROWS: Row[] = [
 ];
 
 const COL = {
-  ink: "#e7ecf2",
-  muted: "#8a94a3",
-  line: "#262b33",
-  grid: "#1b1f26",
-  accent: "#4ade80",
-  warn: "#f0a44a",
-  p1: "#4ade80",
-  p2: "#5aa9f0",
+  ink: "#18181b",
+  muted: "#71717a",
+  line: "#e4e4e7",
+  grid: "#f4f4f5",
+  accent: "#2563eb",
+  warn: "#d97706",
+  p1: "#2563eb",
+  p2: "#0ea5e9",
 };
 
 const THRESHOLD = 1e-3;
