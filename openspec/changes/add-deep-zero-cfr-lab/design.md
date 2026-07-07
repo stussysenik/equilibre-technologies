@@ -110,15 +110,11 @@ Test gates:
    6 ms budget elapses, returns count). Kuhn CFR is fast enough that a Web Worker
    adds only complexity; rejected. `performance.now()` drives iters/sec display.
 4. **No frontend framework.** Vite + vanilla TS + canvas. The author's demonstrated
-   strength; also the "no bloat" narrative. Svelte/UnoCSS rejected — new deps the
-   author would have to defend.
-5. **Two canvases, DOM for controls.** Canvas A: log-log exploitability curve
-   (decimated ring buffer of (iteration, exploitability) samples, sampled every
-   animation frame, not every CFR iteration). Canvas B: 12 horizontal strategy bars
-   (bet probability 0..1) with Nash markers: fixed targets as ticks; α-family rows
-   rendered as a bracketed range [0, 1/3] / [0, 1] / [1/3, 2/3] with the consistency
-   relation shown in the caption. Controls (buttons/toggle) are plain DOM — canvas
-   hit-testing rejected as pointless complexity.
+   strength; also the "no bloat" narrative. The theme will be a modern academic light palette, closely aligned with the aesthetics of the author's creative portfolio. Typography will strictly use True LaTeX/Math fonts (e.g., Computer Modern / Latin Modern) for text, with a monospace font for data, achieving a rigorous academic feel.
+5. **Visualization Pivot (The Core Sell)** (Tufte principles applied: maximum data-ink ratio, no grid lines, no bounding boxes, relying on whitespace and data labels):
+   - **Canvas A (The Math)**: Log-log exploitability curve (decimated ring buffer) with no grid lines.
+   - **Canvas B (The Game Tree)**: Full Kuhn game tree DAG using Vanilla Canvas. Edges animate thickness/color based on live strategy weightings. We will implement simple bounding-box hit detection for a "pause → inspect" mode where clicking a node reveals its regret/strategy array.
+   - **DOM Panel (The Poker Table)**: A step-by-step interactive tutorial requiring user clicks ("Next Step") to advance and explain the hand, functioning like a FreeCodeCamp lesson that teaches AI to play the game legibly.
 6. **Notebook mirrors, never drives.** The marimo notebook re-implements Kuhn CFR in
    ~100 lines of numpy for pedagogy and cross-checks the same verification targets;
    it does not import the Rust artifact. Sections: (a) Blackwell approachability —

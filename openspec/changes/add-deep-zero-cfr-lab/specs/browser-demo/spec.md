@@ -30,22 +30,37 @@ decimated sample buffer (one sample per animation frame), with axis labels and t
 - **WHEN** training runs for ~10 seconds
 - **THEN** the plotted curve descends below the 1e-3 threshold line and the chart remains legible (log-log scaling, no unbounded buffer growth)
 
-### Requirement: Strategy visualization with Nash overlays
+### Requirement: Game Tree Visualization (Canvas B)
 
-The demo SHALL render all 12 information sets as labeled horizontal probability bars
-(bet/call probability) on a canvas, overlaying the analytical Nash targets: fixed
-values as tick markers and α-family rows as bracketed ranges per the design.md table.
+The demo SHALL render the full Kuhn Game Tree as a Directed Acyclic Graph (DAG) on a Vanilla Canvas. The edges of the graph SHALL visibly animate in thickness and color based on the live regret-matched strategies from the CFR engine.
 
-#### Scenario: Learned strategy approaches Nash markers
+#### Scenario: Visual strategy evolution
 
-- **WHEN** training has run past 100,000 iterations
-- **THEN** every fixed-target bar visually aligns with its tick within the bar's rendering resolution, and α-family bars lie within their bracketed ranges
+- **WHEN** training runs and strategies shift
+- **THEN** the edge thicknesses smoothly interpolate to reflect the new probabilities, making the convergence to Nash visually legible.
+
+### Requirement: Pause & Inspect Mode
+
+The demo SHALL support simple bounding-box hit detection within the Game Tree canvas, allowing the user to inspect individual decision nodes.
+
+#### Scenario: Clicking a decision node
+
+- **WHEN** training is paused and a user clicks a node in the DAG
+- **THEN** an inspector UI pops up revealing the exact infoset index, regret array, and strategy output for that specific node.
+
+### Requirement: Poker Table State UI
+
+The demo SHALL include a separate DOM-based UI panel acting as a "Poker Table" alongside the tree, animating the per-round semantic state (e.g. bets placed, cards revealed, and payoffs).
+
+#### Scenario: Mapping abstract math to intuitive game rules
+
+- **WHEN** the simulation evaluates a specific terminal history
+- **THEN** the Poker Table UI reflects the actions visually (ante, bets, showdowns) to anchor the abstract tree into recognizable poker mechanics.
 
 ### Requirement: Lean frontend implementation
 
 The demo SHALL be built with Vite + vanilla TypeScript + hand-written CSS only — no UI
-framework, no chart library, no CSS framework — and SHALL pass `tsc --noEmit` and
-oxlint with zero errors.
+framework, no chart library, no CSS framework. The visual style SHALL be a Modern Academic Light Theme matching the author's portfolio (stussysenik.com/works). It SHALL pass `tsc --noEmit` and oxlint with zero errors.
 
 #### Scenario: Dependency and quality audit
 

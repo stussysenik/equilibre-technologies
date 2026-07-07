@@ -18,9 +18,7 @@ Zenoh) are documented as a roadmap instead of faked as features.
   known Nash family (game value −1/18, exploitability → 0)
 - Criterion benchmark reporting iterations/sec natively
 - WASM package exposing a `Trainer` API (run n iterations, read strategy/exploitability)
-- `web/`: Vite + vanilla TS dashboard — live training at 60fps on canvas: log-log
-  exploitability curve, per-infoset strategy bars with analytical Nash overlays,
-  CFR/CFR+ toggle, play/pause/reset, iterations + iters/sec counters
+- `web/`: Vite + vanilla TS dashboard — live training at 60fps. Features a modern academic light theme, log-log exploitability curve, an interactive Kuhn game tree DAG (showing live strategy weights and click-to-inspect nodes), a visual Poker Table state panel, CFR/CFR+ toggle, and play/pause/reset controls.
 - `notebook/`: marimo notebook — Blackwell approachability → regret matching (RPS) →
   CFR on Kuhn (numpy mirror of the Rust engine) → exploitability; exported to static
   WASM HTML and linked from the demo

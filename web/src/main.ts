@@ -1,4 +1,6 @@
 import init, { WasmTrainer } from "./pkg/kuhn_cfr_wasm.js";
+import katex from "katex";
+import "katex/dist/katex.min.css";
 
 const REPO_URL = "https://github.com/stussysenik/deep-zero";
 
@@ -76,10 +78,18 @@ const tP1Card = el("p1-card");
 const tP2Card = el("p2-card");
 const tP1Action = el("p1-action");
 const tP2Action = el("p2-action");
+const tP1Thought = el("p1-thought");
+const tP2Thought = el("p2-thought");
 const tPot = el("pot-amt");
 const tResult = el("hand-result");
+const seatP1 = el("p1-ui");
+const seatP2 = el("p2-ui");
 
 el<HTMLAnchorElement>("repo-link").href = REPO_URL;
+katex.render("-\\tfrac{1}{18} \\approx -0.0556", el("gv-math"), {
+  throwOnError: false,
+  displayMode: false,
+});
 
 // --- HiDPI canvas ------------------------------------------------------------
 // CSS sizes the canvas (width:100% + aspect-ratio); we match the backing store to
@@ -186,25 +196,15 @@ function drawChart(): void {
   ctx.font = "11px ui-monospace, monospace";
   ctx.textBaseline = "middle";
 
-  // Grid + axis labels.
-  ctx.strokeStyle = COL.grid;
+  // Axis labels (no grid per Tufte).
   ctx.fillStyle = COL.muted;
-  ctx.lineWidth = 1;
   for (let x = xMin; x <= xMax; x++) {
     const px = xToPx(x);
-    ctx.beginPath();
-    ctx.moveTo(px, pad.t);
-    ctx.lineTo(px, pad.t + plotH);
-    ctx.stroke();
     ctx.textAlign = "center";
     ctx.fillText(`10${sup(x)}`, px, pad.t + plotH + 16);
   }
   for (let y = yMin; y <= yMax; y++) {
     const py = yToPx(y);
-    ctx.beginPath();
-    ctx.moveTo(pad.l, py);
-    ctx.lineTo(pad.l + plotW, py);
-    ctx.stroke();
     ctx.textAlign = "right";
     ctx.fillText(`10${sup(y)}`, pad.l - 8, py);
   }
@@ -261,6 +261,15 @@ function drawBars(): void {
   ROWS.forEach((row, idx) => {
     const cy = pad.t + rowH * idx + rowH / 2;
     const isP1 = row.infoset % 4 === 0 || row.infoset % 4 === 3;
+    const isActive = row.infoset === activeInfoset;
+
+    // Active-infoset band: ties this row to the lit DAG node and table card.
+    if (isActive) {
+      ctx.fillStyle = COL.accent;
+      ctx.globalAlpha = 0.1;
+      ctx.fillRect(4, cy - rowH / 2, W - 8, rowH);
+      ctx.globalAlpha = 1;
+    }
 
     // Track.
     ctx.fillStyle = COL.grid;
@@ -296,7 +305,7 @@ function drawBars(): void {
     }
 
     // Labels.
-    ctx.fillStyle = COL.muted;
+    ctx.fillStyle = isActive ? COL.accent : COL.muted;
     ctx.textAlign = "right";
     ctx.fillText(row.label, labelW - 12, cy);
     ctx.fillStyle = COL.ink;
@@ -370,6 +379,9 @@ const DAG_EDGES: DAGEdge[] = [
 ];
 
 let selectedNodeId: number | null = null;
+// Infoset currently "in play" at the table — the same index highlights its DAG
+// node and its strategy-bar row, so one decision is legible across all panels.
+let activeInfoset: number | null = null;
 
 function drawTree(): void {
   const { ctx, w: W, h: H } = fitCanvas(treeCanvas);
@@ -410,16 +422,27 @@ function drawTree(): void {
     const x = n.x * W;
     const y = n.y * H;
     const isSel = n.id === selectedNodeId;
-    
+    const isActive = n.id === activeInfoset;
+
+    if (isActive && !isSel) {
+      ctx.fillStyle = COL.accent;
+      ctx.strokeStyle = COL.accent;
+      ctx.globalAlpha = 0.14;
+      ctx.beginPath();
+      ctx.roundRect(x - 44, y - 20, 88, 40, 8);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+
     ctx.fillStyle = isSel ? COL.accent : COL.panel;
-    ctx.strokeStyle = isSel ? COL.accent : COL.line;
-    ctx.lineWidth = 2;
-    
+    ctx.strokeStyle = isSel || isActive ? COL.accent : COL.line;
+    ctx.lineWidth = isActive ? 2.5 : 2;
+
     ctx.beginPath();
     ctx.roundRect(x - 40, y - 16, 80, 32, 6);
     ctx.fill();
     ctx.stroke();
-    
+
     ctx.fillStyle = isSel ? "#fff" : COL.ink;
     ctx.fillText(n.label, x, y);
   }
@@ -471,82 +494,159 @@ function updateInspector() {
   inspBVal.textContent = p1.toFixed(2);
 }
 
-// --- Table UI Animation ------------------------------------------------------
+// --- Table UI: one legible sample hand, connected to the other panels --------
 const CARD_MAP = ["J", "Q", "K"];
-let tableTimer = 0;
+let cardUid = 0;
 
-function runTableAnimation() {
-  const now = performance.now();
-  if (now - tableTimer > 3000) {
-    tableTimer = now;
-    simulateHand();
+// A suitless, rank-only card — honest to Kuhn's three-card deck. `rank === null`
+// draws a hatched face-down back (the pre-deal placeholder).
+function cardSVG(rank: string | null, active = false): string {
+  const stroke = active ? COL.accent : COL.line;
+  const sw = active ? 3 : 1.5;
+  if (rank === null) {
+    const pid = `cardback-${++cardUid}`;
+    return `<svg viewBox="0 0 130 180" role="img" aria-label="face-down card">
+      <defs><pattern id="${pid}" width="12" height="12" patternTransform="rotate(45)" patternUnits="userSpaceOnUse">
+        <line x1="0" y1="0" x2="0" y2="12" stroke="${COL.accent}" stroke-width="5" opacity="0.16"/></pattern></defs>
+      <rect x="4" y="4" width="122" height="172" rx="12" fill="${COL.panel}" stroke="${stroke}" stroke-width="${sw}"/>
+      <rect x="14" y="14" width="102" height="152" rx="7" fill="url(#${pid})" stroke="${COL.line}" stroke-width="1"/>
+    </svg>`;
   }
-  requestAnimationFrame(runTableAnimation);
+  return `<svg viewBox="0 0 130 180" role="img" aria-label="card ${rank}">
+    <rect x="4" y="4" width="122" height="172" rx="12" fill="${COL.panel}" stroke="${stroke}" stroke-width="${sw}"/>
+    <text x="18" y="34" style="font:600 26px var(--sans)" fill="${COL.ink}">${rank}</text>
+    <text x="112" y="146" style="font:600 26px var(--sans)" fill="${COL.ink}" text-anchor="end" transform="rotate(180 112 138)">${rank}</text>
+    <text x="65" y="112" style="font:500 78px var(--sans)" fill="${COL.ink}" text-anchor="middle">${rank}</text>
+  </svg>`;
 }
 
-function simulateHand() {
+function renderCard(slot: HTMLElement, rank: string | null, active = false): void {
+  slot.innerHTML = cardSVG(rank, active);
+}
+
+// Dim the player who is not on turn; `0` un-dims both (deal / showdown).
+function setActor(player: 0 | 1 | 2): void {
+  seatP1.classList.toggle("dim", player === 2);
+  seatP2.classList.toggle("dim", player === 1);
+}
+
+renderCard(tP1Card, null);
+renderCard(tP2Card, null);
+
+let handState = 0;
+let handContext = { c1: 0, c2: 0, a1: -1, a2: -1, a3: -1 };
+const btnNextStep = el<HTMLButtonElement>("btn-next-step");
+
+function advanceHand(): void {
   const avg = trainer.average_strategy();
-  
-  // 1. Deal
-  let cards = [0, 1, 2];
-  for (let i = 2; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [cards[i], cards[j]] = [cards[j], cards[i]];
-  }
-  const c1 = cards[0];
-  const c2 = cards[1];
-  
-  tP1Card.textContent = CARD_MAP[c1];
-  tP2Card.textContent = CARD_MAP[c2];
-  tP1Action.classList.remove("visible");
-  tP2Action.classList.remove("visible");
-  tResult.classList.remove("visible");
-  tPot.textContent = "2";
-  
-  const sample = (idx: number) => {
-    const p0 = avg[idx * 2];
-    return Math.random() < p0 ? 0 : 1;
-  };
-  
-  let a1 = sample(c1 * 4); // open
-  setTimeout(() => {
-    tP1Action.textContent = a1 === 0 ? "Pass" : "Bet";
-    tP1Action.classList.add("visible");
-    if (a1 === 1) tPot.textContent = "3";
-    
-    setTimeout(() => {
-      let a2 = a1 === 0 ? sample(c2 * 4 + 1) : sample(c2 * 4 + 2);
-      tP2Action.textContent = a2 === 0 ? (a1 === 0 ? "Pass" : "Fold") : (a1 === 0 ? "Bet" : "Call");
-      tP2Action.classList.add("visible");
-      if (a2 === 1) tPot.textContent = a1 === 0 ? "3" : "4";
-      
-      if (a1 === 0 && a2 === 1) {
-        setTimeout(() => {
-          let a3 = sample(c1 * 4 + 3);
-          tP1Action.textContent = a3 === 0 ? "Fold" : "Call";
-          if (a3 === 1) tPot.textContent = "4";
-          showResult(c1, c2, 0, 1, a3);
-        }, 800);
-      } else {
-        showResult(c1, c2, a1, a2, -1);
-      }
-    }, 800);
-  }, 800);
-}
 
-function showResult(c1: number, c2: number, a1: number, a2: number, a3: number) {
-  setTimeout(() => {
+  if (handState === 0) {
+    // Deal: shuffle and reveal both cards (this is a teaching view, not a match).
+    const cards = [0, 1, 2];
+    for (let i = 2; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [cards[i], cards[j]] = [cards[j], cards[i]];
+    }
+    handContext = { c1: cards[0], c2: cards[1], a1: -1, a2: -1, a3: -1 };
+
+    renderCard(tP1Card, CARD_MAP[handContext.c1]);
+    renderCard(tP2Card, CARD_MAP[handContext.c2]);
+    tP1Action.classList.remove("visible");
+    tP2Action.classList.remove("visible");
+    tP1Thought.classList.remove("visible");
+    tP2Thought.classList.remove("visible");
+    tResult.classList.remove("visible");
+    tPot.textContent = "2";
+    activeInfoset = null;
+    setActor(0);
+
+    handState = 1;
+    btnNextStep.textContent = "P1 acts →";
+  } else if (handState === 1) {
+    const idx1 = handContext.c1 * 4; // "open" infoset for this card
+    activeInfoset = idx1;
+    setActor(1);
+    renderCard(tP1Card, CARD_MAP[handContext.c1], true);
+    renderCard(tP2Card, CARD_MAP[handContext.c2], false);
+    const pr = { p0: avg[idx1 * 2] ?? 0, p1: avg[idx1 * 2 + 1] ?? 0 };
+    handContext.a1 = Math.random() < pr.p0 ? 0 : 1;
+
+    tP1Action.textContent = handContext.a1 === 0 ? "check" : "bet";
+    tP1Action.classList.add("visible");
+    tP1Thought.textContent = `${Math.round(pr.p0 * 100)}% check · ${Math.round(pr.p1 * 100)}% bet`;
+    tP1Thought.classList.add("visible");
+    if (handContext.a1 === 1) tPot.textContent = "3";
+
+    handState = 2;
+    btnNextStep.textContent = "P2 acts →";
+  } else if (handState === 2) {
+    const { a1, c2 } = handContext;
+    const idx2 = a1 === 0 ? c2 * 4 + 1 : c2 * 4 + 2; // "vs check" or "vs bet"
+    activeInfoset = idx2;
+    setActor(2);
+    renderCard(tP1Card, CARD_MAP[handContext.c1], false);
+    renderCard(tP2Card, CARD_MAP[c2], true);
+    const pr = { p0: avg[idx2 * 2] ?? 0, p1: avg[idx2 * 2 + 1] ?? 0 };
+    handContext.a2 = Math.random() < pr.p0 ? 0 : 1;
+
+    const passLbl = a1 === 0 ? "check" : "fold";
+    const betLbl = a1 === 0 ? "bet" : "call";
+    tP2Action.textContent = handContext.a2 === 0 ? passLbl : betLbl;
+    tP2Action.classList.add("visible");
+    tP2Thought.textContent = `${Math.round(pr.p0 * 100)}% ${passLbl} · ${Math.round(pr.p1 * 100)}% ${betLbl}`;
+    tP2Thought.classList.add("visible");
+    if (handContext.a2 === 1) tPot.textContent = a1 === 0 ? "3" : "4";
+
+    if (a1 === 0 && handContext.a2 === 1) {
+      handState = 3;
+      btnNextStep.textContent = "P1 responds →";
+    } else {
+      handState = 4;
+      btnNextStep.textContent = "Show result →";
+    }
+  } else if (handState === 3) {
+    const idx3 = handContext.c1 * 4 + 3; // "check-then-bet" infoset
+    activeInfoset = idx3;
+    setActor(1);
+    renderCard(tP1Card, CARD_MAP[handContext.c1], true);
+    renderCard(tP2Card, CARD_MAP[handContext.c2], false);
+    const pr = { p0: avg[idx3 * 2] ?? 0, p1: avg[idx3 * 2 + 1] ?? 0 };
+    handContext.a3 = Math.random() < pr.p0 ? 0 : 1;
+
+    tP1Action.textContent = handContext.a3 === 0 ? "fold" : "call";
+    tP1Action.classList.add("visible");
+    tP1Thought.textContent = `${Math.round(pr.p0 * 100)}% fold · ${Math.round(pr.p1 * 100)}% call`;
+    tP1Thought.classList.add("visible");
+    if (handContext.a3 === 1) tPot.textContent = "4";
+
+    handState = 4;
+    btnNextStep.textContent = "Show result →";
+  } else {
+    const { c1, c2, a1, a2, a3 } = handContext;
     let p1Wins = false;
     if (a1 === 0 && a2 === 0) p1Wins = c1 > c2;
     else if (a1 === 1 && a2 === 0) p1Wins = true;
     else if (a1 === 1 && a2 === 1) p1Wins = c1 > c2;
     else if (a1 === 0 && a2 === 1 && a3 === 0) p1Wins = false;
     else if (a1 === 0 && a2 === 1 && a3 === 1) p1Wins = c1 > c2;
-    
-    tResult.textContent = p1Wins ? "P1 Wins" : "P2 Wins";
+
+    activeInfoset = null;
+    setActor(0);
+    renderCard(tP1Card, CARD_MAP[c1], false);
+    renderCard(tP2Card, CARD_MAP[c2], false);
+    const folded = (a1 === 1 && a2 === 0) || (a1 === 0 && a2 === 1 && a3 === 0);
+    tResult.textContent = folded
+      ? `${p1Wins ? "P2" : "P1"} folds — ${p1Wins ? "P1" : "P2"} wins`
+      : `Showdown — ${p1Wins ? "P1" : "P2"} wins`;
     tResult.classList.add("visible");
-  }, 600);
+
+    handState = 0;
+    btnNextStep.textContent = "New hand →";
+  }
+  render();
 }
+
+btnNextStep.addEventListener("click", advanceHand);
 
 // --- Controls ----------------------------------------------------------------
 function setPlaying(next: boolean): void {
@@ -571,6 +671,7 @@ resetBtn.addEventListener("click", () => {
 });
 segCfr.addEventListener("click", () => setVariant(false));
 segCfrp.addEventListener("click", () => setVariant(true));
+
 window.addEventListener("resize", render);
 // Update inspector on timer to show live values
 setInterval(updateInspector, 200);
@@ -580,7 +681,6 @@ async function main(): Promise<void> {
   await init();
   makeTrainer();
   requestAnimationFrame(frame);
-  requestAnimationFrame(runTableAnimation);
   setPlaying(true);
 }
 

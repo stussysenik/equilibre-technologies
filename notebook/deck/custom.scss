@@ -1,0 +1,51 @@
+/*-- scss:defaults --*/
+// Academic light theme — ink on warm paper, one indigo accent.
+$body-bg: #fbfbfa;
+$body-color: #1b1f24;
+$link-color: #4f46e5;
+$selection-bg: #dfe0ff;
+
+$presentation-heading-color: #111418;
+$presentation-heading-font: Georgia, "Iowan Old Style", "Times New Roman", serif;
+$presentation-font-size-root: 30px;
+$code-block-font-size: 0.7em;
+
+/*-- scss:rules --*/
+.reveal {
+  --dz-accent: #4f46e5;
+  --dz-muted: #6b7280;
+}
+
+// A macro-expanded value — the {{< nash >}} shortcode renders into this.
+.reveal .nash-value {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  color: var(--dz-accent);
+  padding: 0 0.1em;
+  border-bottom: 1px dashed rgba(79, 70, 229, 0.35);
+}
+
+.reveal section img {
+  border-radius: 10px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08), 0 8px 28px rgba(0, 0, 0, 0.06);
+}
+
+.reveal .slide-number {
+  font-variant-numeric: tabular-nums;
+  background: transparent;
+  color: var(--dz-muted);
+}
+
+.reveal .kicker {
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  font-size: 0.5em;
+  color: var(--dz-muted);
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+}
+
+.reveal blockquote {
+  border-left: 3px solid var(--dz-accent);
+  background: rgba(79, 70, 229, 0.04);
+  font-style: normal;
+}

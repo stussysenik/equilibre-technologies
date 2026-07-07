@@ -1,0 +1,176 @@
+---
+title: "Deep-Zero"
+subtitle: "Learning CFR by building it — Kuhn poker, one keystroke at a time"
+author: "a student, working it out"
+format:
+  revealjs:
+    theme: [simple, custom.scss]
+    transition: convex
+    transition-speed: fast
+    background-transition: fade
+    slide-number: c/t
+    progress: true
+    hash: true
+    history: true
+    center: false
+    controls: true
+    controls-layout: bottom-right
+    highlight-style: github
+jupyter: python3
+execute:
+  echo: false
+  warning: false
+---
+
+```{python}
+#| label: setup
+# Build-time kernel: load the FROZEN data straight from the verified engine,
+# and hand a few headline numbers to the {{< nash >}} authoring macro.
+import json
+from pathlib import Path
+
+import matplotlib.pyplot as plt
+
+def fixture(name):
+    for base in ("../fixtures", "notebook/fixtures", "fixtures"):
+        p = Path(base) / name
+        if p.exists():
+            return json.loads(p.read_text())
+    raise FileNotFoundError(name)
+
+conv = fixture("kuhn_convergence.json")["checkpoints"]
+avg = fixture("kuhn_avg_10k.json")["average_strategy"]
+final = conv[-1]
+
+# Hand real values to the macro layer (nash.lua reads this).
+Path("_values.lua").write_text(
+    "return {{\n"
+    "  game_value = {gv},\n"
+    "  exploitability = {expl},\n"
+    '  iterations = "{iters:,}",\n'
+    '  nash_value = "-1/18",\n'
+    "}}\n".format(
+        gv=final["game_value_p1"],
+        expl=final["exploitability"],
+        iters=final["iterations"],
+    )
+)
+
+# One shared visual language for every figure.
+INK, ACCENT, MUTED, GRID = "#1b1f24", "#4f46e5", "#6b7280", "#e6e8eb"
+plt.rcParams.update({
+    "figure.facecolor": "#fbfbfa",
+    "axes.facecolor": "#fbfbfa",
+    "axes.edgecolor": GRID,
+    "axes.labelcolor": INK,
+    "text.color": INK,
+    "xtick.color": MUTED,
+    "ytick.color": MUTED,
+    "font.family": "serif",
+    "font.size": 13,
+    "axes.spines.top": False,
+    "axes.spines.right": False,
+})
+```
+
+## The smallest poker worth solving {.smaller}
+
+::: {.kicker}
+Kuhn poker · 3 cards · 1 bet
+:::
+
+Deal one card each from `{J, Q, K}`. One betting round. That's the whole game.
+
+It looks like a toy — but it *already contains bluffing and value-betting*. If I can
+solve this from scratch, I understand the machinery that scales to real poker. It's the
+hydrogen atom of imperfect-information games.
+
+> You never see the opponent's card. So a fixed answer can't be optimal — the solution
+> has to be a **probability distribution over actions**.
+
+## The decision problem {.smaller}
+
+Everything I don't know collapses into an **information set**: *my card + the betting so
+far*. Kuhn has exactly **12** of them.
+
+A strategy is a function `infoset → probabilities`. Same shape as any UI I build:
+`output = f(state)` — here, `action = f(infoset)`.
+
+The goal isn't "win this hand." It's to become **unexploitable**: no opponent, however
+clever, can beat me by more than a vanishing margin. That margin has a name —
+*exploitability* — and I want to drive it to zero.
+
+## CFR⁺ in one breath {.smaller}
+
+The trick that made it click:
+
+1. Play the game against yourself.
+2. At every infoset, track **regret** — "how much better off would I have been had I
+   always taken action *a*?"
+3. Next time, play each action **in proportion to its positive regret**.
+4. Keep a running **average** of the strategy. *That average* is what converges to Nash.
+
+CFR⁺ is the same idea with one edit — clamp regrets at zero so mistakes don't haunt you.
+It converges faster. ~300 lines of Rust over flat arrays. No search, no neural net. Yet.
+
+## Watch it converge
+
+```{python}
+#| label: convergence
+#| fig-align: center
+iters = [c["iterations"] for c in conv]
+expl = [c["exploitability"] for c in conv]
+
+fig, ax = plt.subplots(figsize=(8.6, 4.3), dpi=132)
+ax.loglog(iters, expl, "-o", color=ACCENT, lw=2.4, ms=7,
+          mfc="white", mec=ACCENT, mew=1.8, zorder=3)
+ax.grid(True, which="both", color=GRID, lw=0.8)
+ax.set_xlabel("CFR⁺ iterations (self-play)")
+ax.set_ylabel("Exploitability")
+ax.margins(x=0.04)
+fig.tight_layout()
+plt.show()
+```
+
+Exploitability falls from ~0.076 to {{< nash exploitability >}} over {{< nash iterations >}}
+self-play iterations. **Every point is the real engine** — frozen at build, not sketched.
+
+## The equilibrium it found {.smaller}
+
+```{python}
+#| label: strategy
+#| fig-align: center
+# Opening bet frequency per card: infoset = card*4 + history(0); bet = action index 1.
+labels = ["Jack", "Queen", "King"]
+bet = [avg[0 * 8 + 1], avg[1 * 8 + 1], avg[2 * 8 + 1]]
+
+fig, ax = plt.subplots(figsize=(8.6, 3.9), dpi=132)
+bars = ax.bar(labels, bet, width=0.58,
+              color=["#c7c9ff", "#8b8ff5", ACCENT], edgecolor=INK, linewidth=0.6)
+for b, v in zip(bars, bet):
+    ax.text(b.get_x() + b.get_width() / 2, v + 0.02, f"{v:.3f}",
+            ha="center", va="bottom", fontsize=12, color=INK)
+ax.set_ylim(0, 0.8)
+ax.set_ylabel("P(bet) on the opening action")
+ax.grid(True, axis="y", color=GRID, lw=0.8)
+fig.tight_layout()
+plt.show()
+```
+
+Read it: bluff the **Jack**, almost never bet the **Queen**, bet the **King** for value —
+and `bet(K) ≈ 3 · bet(J)`, the exact Kuhn Nash relation, discovered by the engine, not
+told to it. Game value to Player 1: {{< nash game_value >}} ≈ {{< nash nash_value >}}.
+
+## This deck *is* the kernel {.smaller}
+
+::: {.kicker}
+the thesis
+:::
+
+- The data is **frozen from the verified engine** — reliable, reproducible, no hand-waving.
+- You **learned the whole idea** by pressing `→` and `space`. Linear, deterministic.
+- `{{< nash game_value >}}` is macro **#1** — prose that expands into computed truth. The
+  extensibility layer starts here.
+
+**Next:** `⌘K` command palette · hover-to-inspect reactive values · a split-pane terminal
+for the live lab. The narrative and the instrument, sharing one source of truth.

@@ -1,0 +1,19 @@
+{
+  "variant": "cfr-plus",
+  "description": "Log-spaced exploitability trace from the verified engine.",
+  "checkpoints": [
+    { "iterations": 10, "exploitability": 0.07611068878914878, "game_value_p1": -0.035768868061783775 },
+    { "iterations": 20, "exploitability": 0.027857487445213838, "game_value_p1": -0.06141374210262285 },
+    { "iterations": 50, "exploitability": 0.030409444985479164, "game_value_p1": -0.05556020487077784 },
+    { "iterations": 100, "exploitability": 0.015560037632528539, "game_value_p1": -0.05613946247827717 },
+    { "iterations": 200, "exploitability": 0.009710870458772631, "game_value_p1": -0.05627491228948086 },
+    { "iterations": 500, "exploitability": 0.006916250339726392, "game_value_p1": -0.056035954037641354 },
+    { "iterations": 1000, "exploitability": 0.0051345490142162276, "game_value_p1": -0.055735349573185676 },
+    { "iterations": 2000, "exploitability": 0.0020819401401271746, "game_value_p1": -0.05578418884052042 },
+    { "iterations": 5000, "exploitability": 0.0019382409483470683, "game_value_p1": -0.05572441105758463 },
+    { "iterations": 10000, "exploitability": 0.0009505939627757268, "game_value_p1": -0.05566962304720161 },
+    { "iterations": 20000, "exploitability": 0.0010949687191415154, "game_value_p1": -0.05562956559672242 },
+    { "iterations": 50000, "exploitability": 0.0007177398885865327, "game_value_p1": -0.055606072574666175 },
+    { "iterations": 100000, "exploitability": 0.0006139334157867285, "game_value_p1": -0.05559276457170378 }
+  ]
+}
