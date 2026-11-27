@@ -1,50 +1,30 @@
 # Deep-Zero
 
-A CFR (Counterfactual Regret Minimization) lab for **Kuhn poker** — a Rust engine that
-teaches itself the Nash equilibrium, exposed through two surfaces over **one source of truth**:
+A Rust CFR learner for Kuhn poker that you can watch converge in the browser.
 
-- **The lab** (`web/`) — a live, in-browser instrument. Rust → WASM, real-time training,
-  game-tree DAG, poker table. *This is the one service you run.*
-- **The deck** (`notebook/deck/`) — a Quarto → revealjs slide-deck you step through with
-  `←/→/space` to learn the whole idea. Static HTML, data frozen from the engine.
-- **The kernel** (`notebook/fixtures/*.json`) — deterministic outputs of the verified
-  engine. Both surfaces read the same numbers. No fabricated metrics.
+**Reviewed 2026-11-27** · 2026-07-06 → 2026-07-07 · 10 commits
 
-## What to run
+- **What it is** — A verified engine, a WASM-backed lab, and a Quarto deck over one set of engine outputs.
+- **Focus** — Make game-theoretic learning legible instead of proving it only on paper.
+- **Learning outcome** — Step through a Nash-convergence story with the same numbers the engine produced.
+- **Innovation** — The learner is two flat `[f64; 24]` arrays with bit-packed history and no maps or unsafe; the deck and the lab both read frozen fixtures from that engine.
+- **Build** — 1 day, 10 commits
+
+## Screenshots / evidence
+
+![Browser lab verification capture](web/demo-verify.png)
+Capture of the live WASM lab surface.
+
+## Run
 
 ```bash
-make install     # one-time: Rust deps + web deps
-make dev         # ► the lab — Vite dev server at http://localhost:5173  (daily driver)
-make deck        # render + open the slide-deck (static; no server needed)
+make install
+make dev
+make deck
 ```
 
-That's it. There's **one service** (`make dev`); everything else is a build tool run on demand.
+## Details
 
-| Command | What it does |
-|---|---|
-| `make dev` | Run the web lab (Vite, `:5173`) — **the service** |
-| `make deck` | Render the slide-deck to static HTML and open it |
-| `make deck-watch` | Live-preview the deck while authoring |
-| `make engine` | Run the CFR engine; refreshes `notebook/fixtures/kuhn_convergence.json` |
-| `make wasm` | Rebuild the WASM the lab loads (only after engine changes) |
-| `make test` | Engine correctness gates |
-| `make check` | Web typecheck + lint |
-
-## Prerequisites
-
-- **Rust** (`cargo`) + **wasm-pack** — engine and WASM
-- **Node 18+** (`npm`) — the web lab
-- **Quarto** + a **Python with Jupyter** (`pip install jupyter matplotlib`) — the deck only.
-  Quarto is picked up from `PATH` or `~/.local/quarto/bin`; the `Makefile` points its
-  Python engine at your `pyenv` interpreter automatically. (Prefer a system install?
-  `brew install --cask quarto`.)
-
-## Layout
-
-```
-crates/kuhn-cfr/        Verified CFR/CFR+ engine (flat arrays, no unsafe)
-crates/kuhn-cfr-wasm/   Thin wasm-bindgen wrapper — no game logic
-web/                    Vite + TS lab; loads WASM from web/src/pkg
-notebook/deck/          Quarto revealjs deck (the narrative surface)
-notebook/fixtures/      Frozen engine outputs — the shared source of truth
-```
+- `make dev` serves Vite at `http://localhost:5173`; `make deck` renders static revealjs slides.
+- `make engine` refreshes `notebook/fixtures/kuhn_convergence.json`; `make wasm` rebuilds the binding.
+- `make test` runs Nash gates; `make check` covers web typecheck and lint.
